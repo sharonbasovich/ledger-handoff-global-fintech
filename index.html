@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger Handoff</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101a28;color:#edf2ee;font:1rem/1.45 system-ui}main{max-width:57rem;margin:auto;padding:1rem}header{padding:.65rem .2rem}h1{font-size:clamp(2rem,6vw,3rem);line-height:1;margin:.2rem 0}h2{font-size:1.24rem;margin:.25rem 0 .55rem}p{margin:.45rem 0}.stamp{color:#84e4c4;font-weight:700;letter-spacing:.11em;font-size:.76rem}.grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}.panel{background:#1b2a38;border:1px solid #415765;border-radius:.8rem;padding:.9rem}.wide{grid-column:1/-1}.list{padding:0;list-style:none;margin:.6rem 0}.list li{display:flex;justify-content:space-between;gap:.5rem;padding:.45rem .1rem;border-bottom:1px solid #415765}.done{color:#9cebcf}.lack{color:#ffce87}button,input{min-height:44px;font:inherit}button{padding:.4rem .62rem;margin:.17rem;border-radius:.45rem;border:1px solid #6b938b;color:#f4ffee;background:#225747}button:hover{background:#2e6454}button:disabled{opacity:.55}button:focus-visible,input:focus-visible{outline:3px solid #ffce87;outline-offset:2px}input[type=text]{max-width:100%;width:100%;color:#eef6ef;background:#131e2c;border:1px solid #6b938b;padding:.38rem;border-radius:.4rem}label{display:block;margin:.4rem 0}output,pre{white-space:pre-wrap;overflow-wrap:anywhere}small{color:#c7d8df}.action{margin-top:.4rem}@media(max-width:39rem){.grid{grid-template-columns:1fr}}
+</style>
+<main>
+<header><div class="stamp">TRAINING WORKBENCH · CLUB FINANCE</div><h1>Ledger Handoff</h1><p>Can a second treasurer reconstruct the decision? Build a review packet from fictional evidence.</p><small>Educational simulation only. No files, real receipts, payments, approvals, sends or external requests.</small></header>
+<div class="grid">
+<section class="panel"><h2>Reimbursement request</h2><p><strong>Print Night · $24.80</strong><br>Fictional Student Design Club · sample R-104</p>
+<ul id="check" class="list"></ul><p><output id="gate" role="status"></output></p>
+<div class="action"><button id="receipt" type="button">Toggle sample receipt</button><button id="approval" type="button">Toggle sample approval</button><button id="reset" type="button">Reset sample</button></div>
+<form id="custom-form"><label for="custom">Optional checklist item</label><input id="custom" type="text" maxlength="58" placeholder="Example: budget line confirmed"><button type="submit">Add requirement</button></form>
+<p><output id="custom-status" role="status"></output></p></section>
+<section class="panel"><h2>Why this packet is held or ready</h2><p><output id="reason"></output></p>
+<p><strong>Local draft only</strong></p><pre id="draft"></pre><small>Only sample checklist states are tracked. No document or authenticity is verified. A person reviews the amount, policy and source. Readiness never authorizes payment.</small></section>
+<section class="panel wide"><h2>Evidence-tag suggestion <small>optional, experimental</small></h2><p>Try a short <strong>fictional</strong> note. This trained keyword classifier suggests which evidence type to inspect; suggestions never satisfy the checklist. It skips mixed notes, weak matches and some common qualifiers. It can miss uncertainty; always check the evidence yourself.</p>
+<form id="classify"><label for="note">Sample note (no personal data)</label><input id="note" type="text" maxlength="140" placeholder="The invoice shows paper and tax"><button type="submit">Suggest a tag</button><button id="clear" type="button">Use manual fallback</button></form>
+<p><output id="suggestion" role="status"></output></p>
+<small>Trained locally on eight hand-labeled synthetic notes. No external model or generative AI runs in this app. Code and testing assisted by OpenAI ChatGPT.</small></section>
+</div></main>
+<script>
+const TRAIN=[
+ ["receipt","invoice lists printing paper and tax"],["receipt","merchant receipt shows total paid"],["receipt","itemized purchase bill includes amount"],["receipt","printed receipt lists items and payment"],
+ ["approval","club lead approved the expense"],["approval","treasurer gave budget authorization"],["approval","committee approved spending before purchase"],["approval","supervisor signed the spending approval"]
+];
+const tokens=s=>[...new Set(s.toLowerCase().match(/[a-z]+/g)||[])].filter(w=>w.length>=4);
+const seen={receipt:new Map(),approval:new Map()};
+for(const [label,note] of TRAIN)for(const w of tokens(note))seen[label].set(w,(seen[label].get(w)||0)+1);
+function suggest(note){
+ const w=tokens(note), hits={},score={};
+ for(const tag of ["receipt","approval"]){hits[tag]=w.filter(x=>seen[tag].has(x));score[tag]=hits[tag].reduce((n,x)=>n+seen[tag].get(x),0)}
+ if(!w.length)return {tag:null,reason:"Enter a fictional note or check the evidence manually."};
+ if (/\b(?:unsigned|draft|duplicate|test[- ]+only|awaiting\s+(?:a\s+)?signature|same\s+copy\b[^.!?\r\n]{0,100}\battached\s+again)\b/i.test(note)) return {tag:null,reason:"Draft, repeated, or incomplete evidence: inspect the note manually."};
+ if(w.some(x=>["not","missing","without","cancelled","canceled","denied","fake","pending","withdrawn","never","maybe","might","possibly","perhaps","uncertain","unclear","unconfirmed","probably"].includes(x)) || /\b(?:no|not|but|unless|except|i think|not sure|could be)\b/i.test(note))return {tag:null,reason:"Negation or qualification: inspect the note manually."};
+ const top=score.receipt>=score.approval?"receipt":"approval", other=top==="receipt"?"approval":"receipt";
+ if(hits.receipt.length&&hits.approval.length)return {tag:null,reason:"Mixed evidence words: use the manual checklist."};
+ if(hits[top].length<2||score[top]-score[other]<2)return {tag:null,reason:"Not enough distinct evidence words: use the manual checklist."};
+ return {tag:top,words:hits[top]};
+}
+const get=id=>document.getElementById(id);
+const list=get("check"), gate=get("gate"), reason=get("reason"), draft=get("draft"), customStatus=get("custom-status"), suggestion=get("suggestion");
+let needed=[];
+function reset(){needed=[{id:"receipt",name:"Itemized receipt",evidence:"Sample merchant receipt R-104-A",done:false},{id:"approval",name:"Club lead approval",evidence:"Sample approval record R-104-B",done:false}];get("custom").value="";get("note").value="";customStatus.textContent="";suggestion.textContent="";paint();}
+function paint(){
+ list.replaceChildren();
+ for(const id of ["receipt","approval"])get(id).setAttribute("aria-pressed",String(needed.find(x=>x.id===id).done));
+ for(const item of needed){const li=document.createElement("li"),label=document.createElement("span"),state=document.createElement(item.id==="receipt"||item.id==="approval"?"span":"button");
+ label.textContent=item.name; state.className=item.done?"done":"lack";
+ if(state.tagName==="BUTTON"){state.type="button";state.textContent=item.done?"Clear sample check":"Mark sample checked";state.setAttribute("aria-label",state.textContent+": "+item.name);state.addEventListener("click",()=>toggle(item.id));}
+ else state.textContent=item.done?"Present":"Missing";
+ li.append(label,state);list.append(li)}
+ const present=needed.filter(x=>x.done),missing=needed.filter(x=>!x.done);
+ gate.textContent=(missing.length?"Held":"Ready for human review")+" · "+present.length+"/"+needed.length+" checks present";
+ reason.textContent=missing.length?"Missing: "+missing.map(x=>x.name).join(", ")+".":"All listed sample checks are present. Still verify the packet manually.";
+ draft.textContent=["R-104 · fictional $24.80","Status: "+(missing.length?"Hold for evidence":"Ready for human review"),...needed.map(item=>item.name+": "+(item.done?item.evidence:"not present")),"Not sent. Not approved."].join("\n");
+}
+function toggle(id){const item=needed.find(x=>x.id===id);if(item){item.done=!item.done;paint();if(id.startsWith("other-")){const target=list.children[needed.indexOf(item)]?.children[1];target?.focus()}}}
+get("receipt").addEventListener("click",()=>toggle("receipt"));get("approval").addEventListener("click",()=>toggle("approval"));get("reset").addEventListener("click",reset);
+get("custom-form").addEventListener("submit",e=>{e.preventDefault();const x=get("custom").value.trim();if(!x||needed.length>=5||needed.some(a=>a.name.toLowerCase()===x.toLowerCase())){customStatus.textContent="Enter a new name; this sample supports up to three added checks.";return}
+ needed.push({id:"other-"+needed.length,name:x,evidence:"Sample manual check recorded (not externally verified)",done:false});get("custom").value="";customStatus.textContent="Requirement added: "+x;paint()});
+get("classify").addEventListener("submit",e=>{e.preventDefault();const v=suggest(get("note").value);suggestion.textContent=v.tag?"Suggestion: "+v.tag+" · matched "+v.words.join(", ")+". Verify it manually.":v.reason;});
+get("clear").addEventListener("click",()=>{get("note").value="";suggestion.textContent="Use the checklist above to verify sample evidence manually."});
+reset();
+</script></html>
