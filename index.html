@@ -58,7 +58,7 @@ function paint(){
 }
 function toggle(id){const item=needed.find(x=>x.id===id);if(item){item.done=!item.done;paint();if(id.startsWith("other-")){const target=list.children[needed.indexOf(item)]?.children[1];target?.focus()}}}
 get("receipt").addEventListener("click",()=>toggle("receipt"));get("approval").addEventListener("click",()=>toggle("approval"));get("reset").addEventListener("click",reset);
-get("custom-form").addEventListener("submit",e=>{e.preventDefault();const x=get("custom").value.trim();if(!x||needed.length>=5||needed.some(a=>a.name.toLowerCase()===x.toLowerCase())){customStatus.textContent="Enter a new name; this sample supports up to three added checks.";return}
+get("custom-form").addEventListener("submit",e=>{e.preventDefault();const x=get("custom").value.trim();if(!x){customStatus.textContent="Enter a name for the new check.";return} if(needed.some(a=>a.name.toLowerCase()===x.toLowerCase())){customStatus.textContent="A check with that name already exists.";return} if(needed.length>=5){customStatus.textContent="Three additional checks are already present. Reset to start a new packet.";return}
  needed.push({id:"other-"+needed.length,name:x,evidence:"Sample manual check recorded (not externally verified)",done:false});get("custom").value="";customStatus.textContent="Requirement added: "+x;paint()});
 get("note").addEventListener("input",()=>{suggestion.textContent="";});
 get("classify").addEventListener("submit",e=>{e.preventDefault();const v=suggest(get("note").value);suggestion.textContent=v.tag?"Suggestion: "+v.tag+" · matched "+v.words.join(", ")+". Verify it manually.":v.reason;});
