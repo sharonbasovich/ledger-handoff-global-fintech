@@ -52,7 +52,7 @@ function paint(){
  else state.textContent=item.done?"Present":"Missing";
  li.append(label,state);list.append(li)}
  const present=needed.filter(x=>x.done),missing=needed.filter(x=>!x.done);
- gate.textContent=(missing.length?"Held":"Ready for human review")+" · "+present.length+"/"+needed.length+" checks present";
+ gate.textContent=missing.length?"Held · "+present.length+"/"+needed.length+" checks present":"Sample checklist complete · "+present.length+"/"+needed.length+" marked. Authorization not verified.";
  reason.textContent=missing.length?"Missing: "+missing.map(x=>x.name).join(", ")+".":"All listed sample checks are present. Still verify the packet manually.";
  draft.textContent=["R-104 · fictional $24.80","Status: "+(missing.length?"Hold for evidence":"Ready for human review"),...needed.map(item=>item.name+": "+(item.done?item.evidence:"not present")),"Not sent. Not approved."].join("\n");
 }
