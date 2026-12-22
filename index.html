@@ -33,7 +33,7 @@ function suggest(note){
  for(const tag of ["receipt","approval"]){hits[tag]=w.filter(x=>seen[tag].has(x));score[tag]=hits[tag].reduce((n,x)=>n+seen[tag].get(x),0)}
  if(!w.length)return {tag:null,reason:"Enter a fictional note or check the evidence manually."};
  if (/\b(?:unsigned|draft|duplicate|test[- ]+only|awaiting\s+(?:a\s+)?signature|same\s+copy\b[^.!?\r\n]{0,100}\battached\s+again)\b/i.test(note)) return {tag:null,reason:"Draft, repeated, or incomplete evidence: inspect the note manually."};
- if(w.some(x=>["not","missing","without","cancelled","canceled","denied","fake","pending","withdrawn","never","maybe","might","possibly","perhaps","uncertain","unclear","unconfirmed","probably"].includes(x)) || /\b(?:no|not|but|unless|except|i think|not sure|could be|may\s+exist)\b/i.test(note))return {tag:null,reason:"Negation or qualification: inspect the note manually."};
+ if(w.some(x=>["not","missing","without","cancelled","canceled","denied","fake","pending","withdrawn","never","maybe","might","possibly","perhaps","uncertain","unclear","unconfirmed","probably"].includes(x)) || /\b(?:no|not|but|unless|except|i think|not sure|could be|may\s+exist|void(?:ed)?|unverified|(?:check|verify|confirm)\s+whether)\b|\b[a-z]+n['’]t\b/i.test(note))return {tag:null,reason:"Negation or qualification: inspect the note manually."};
  const top=score.receipt>=score.approval?"receipt":"approval", other=top==="receipt"?"approval":"receipt";
  if(hits.receipt.length&&hits.approval.length)return {tag:null,reason:"Mixed evidence words: use the manual checklist."};
  if(hits[top].length<2||score[top]-score[other]<2)return {tag:null,reason:"Not enough distinct evidence words: use the manual checklist."};
