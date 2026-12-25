@@ -100,9 +100,13 @@ const noteCases = [
   ['invoice lists printing paper and tax maybe', /Negation or qualification/],
   ['I think invoice lists printing paper and tax', /Negation or qualification/],
   ['sample receipt attached but no approval', /Negation or qualification/],
-  // The current heuristic may suggest a receipt despite this uncertainty.
-  // Require a manual advisory outcome (or future abstention), never a checklist change.
-  ['The invoice lists paper and tax, allegedly', /Verify it manually|inspect the note manually|use the manual checklist/i],
+  // Explicit hearsay or uncertainty is not reliable evidence, even for a tag suggestion.
+  ['The invoice lists paper and tax, allegedly', /Negation or qualification/],
+  ['Reportedly the club lead approved the expense', /Negation or qualification/],
+  ['Purportedly the invoice lists printing paper and tax', /Negation or qualification/],
+  ['Supposedly the club lead approved the expense', /Negation or qualification/],
+  ['Apparently the invoice lists paper and tax', /Negation or qualification/],
+  ['The club lead possibly approved the expense', /Negation or qualification/],
 ];
 function checkNotes() {
   for (const [note, expected] of noteCases) {
@@ -189,4 +193,4 @@ assert.equal(text('suggestion'), '');
 assert.equal(text('custom-status'), '');
 assert.equal(ids.receipt.attributes['aria-pressed'], 'false');
 assert.equal(ids.approval.attributes['aria-pressed'], 'false');
-console.log('PASS: 22 fictional-note checks + manual fallbacks never change checklist/gate/reason/draft; custom validation, focus, readiness, withdrawal and reset. Minimal DOM fixture only.');
+console.log('PASS: 32 fictional-note checks + manual fallbacks never change checklist/gate/reason/draft; custom validation, focus, readiness, withdrawal and reset. Minimal DOM fixture only.');
